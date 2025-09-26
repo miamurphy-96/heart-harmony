@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Heart Harmony | Couples Yes/No Quiz</title>
+  <style>
+    :root{
+      --bg:#0f172a; --panel:#111827; --panel-2:#1f2937; --text:#e5e7eb; --muted:#9ca3af; --accent:#ef4444; --accent-2:#14b8a6; --ring:#fbbf24;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font:16px/1.5 system-ui,Segoe UI,Roboto,Helvetica,Arial;color:var(--text);background:radial-gradient(1200px 600px at 10% 0%,#111827,transparent),radial-gradient(1200px 600px at 100% 100%,#0b1020,transparent),var(--bg)}
+    .wrap{max-width:960px;margin:40px auto;padding:24px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+    h1{font-size:clamp(22px,4vw,34px);margin:0}
+    a{color:#93c5fd;text-decoration:none}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);border-radius:18px;box-shadow:0 30px 60px rgba(0,0,0,.2);padding:18px}
+    .row{display:grid;grid-template-columns:1fr;gap:14px}
+    @media(min-width:760px){.row{grid-template-columns:1.3fr .7fr}}
+    label{display:block;font-weight:600;margin-bottom:6px}
+    input[type="text"], input[type="password"]{width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--text);outline:none}
+    input:focus{border-color:var(--ring);box-shadow:0 0 0 3px rgba(251,191,36,.25)}
+    .q{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid rgba(255,255,255,.06)}
+    .q:not(:last-child){margin-bottom:10px}
+    .yn{display:flex;gap:8px}
+    .yn label{margin:0;padding:6px 10px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:var(--panel-2);cursor:pointer;user-select:none}
+    .yn input{display:none}
+    .yn input:checked + span{outline:2px solid var(--accent);box-shadow:0 0 0 3px rgba(239,68,68,.25);border-radius:8px;padding:4px 8px}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+    button{border:0;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer}
+    .primary{background:linear-gradient(90deg,var(--accent),#f97316);color:white}
+    .secondary{background:linear-gradient(90deg,#374151,#111827);color:#e5e7eb}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,.12);color:var(--text)}
+    .tiny{font-size:12px;color:var(--muted)}
+    .notice{color:var(--muted);font-size:13px}
+    .req{color:#fca5a5}
+    .meter{height:16px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden}
+    .meter > div{height:100%;width:0;background:linear-gradient(90deg,var(--accent-2),#22c55e);transition:width .5s ease}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid rgba(255,255,255,.08)}
+    th{text-align:left;color:var(--muted);font-weight:600}
+    nav{display:flex;gap:10px;align-items:center}
+    .sep{opacity:.35}
+    .hidden{display:none !important}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Heart Harmony</h1>
+      <nav>
+        <a href="#">Take Quiz</a><span class="sep">|</span>
+        <a href="#admin">Admin</a>
+      </nav>
+    </header>
+
+    <!-- QUIZ APP (Public) -->
+    <div id="quizApp">
+      <div class="card">
+        <div class="row">
+          <div>
+            <label for="couple">Couple Name <span class="req">*</span></label>
+            <input id="couple" type="text" placeholder="e.g., Mia & Alex" autocomplete="off" />
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <div class="notice">Answer every question. "Yes" scores 1 point; "No" scores 0. Max 15.</div>
+          </div>
+        </div>
+      </div>
+
+      <form id="quiz" class="card" aria-describedby="helper">
+        <div id="helper" class="tiny" style="margin-bottom:10px">Tap a choice for each question.</div>
+        <div id="questions"></div>
+        <div class="actions">
+          <button type="submit" class="primary">Tally Score</button>
+          <button type="button" id="clear" class="ghost">Clear Answers</button>
+        </div>
+      </form>
+
+      <!-- Public only sees a simple thank-you, not scores -->
+      <section class="card results" id="publicThanks" hidden>
+        <strong>Thanks for participating!</strong>
+        <div class="tiny">Your responses have been recorded.</div>
+      </section>
+
+      <p class="tiny" style="margin-top:8px">Tip: Add this page to your Home Screen or bookmark it for quick access.</p>
+    </div>
+
+    <!-- ADMIN APP (Password-Gated) -->
+    <div id="adminApp" class="hidden">
+      <section class="card" id="adminGate">
+        <h2 style="margin:0 0 8px 0">Administrator Sign-In</h2>
+        <div class="tiny" style="margin-bottom:8px">Enter the passcode to view and manage scores.</div>
+        <form id="loginForm">
+          <label for="pass">Passcode</label>
+          <input type="password" id="pass" placeholder="Enter passcode" />
+          <div class="actions">
+            <button type="submit" class="primary">Unlock</button>
+          </div>
+        </form>
+        <div class="tiny" id="loginMsg"></div>
+      </section>
+
+      <section class="card hidden" id="adminPanel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px">
+          <h2 style="margin:0;font-size:20px">Scoreboard</h2>
+          <div class="tiny"><button id="logout" class="ghost tiny">Lock</button></div>
+        </div>
+        <div class="tiny" style="margin-bottom:8px">Use this panel to review totals, export CSV, or clear entries.</div>
+        <div style="overflow:auto">
+          <table id="scores">
+            <thead>
+              <tr><th>Couple</th><th>Score</th><th>Percent</th><th>Time</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button type="button" class="secondary" id="export">Export CSV</button>
+          <button type="button" class="ghost" id="resetBoard">Clear Scoreboard</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ===== Config =====
+    const ADMIN_CODE = 'HH2025'; // change this to your private passcode
+    const STORAGE_KEY = 'coupleQuizBoard';
+
+    // ===== Elements =====
+    const qWrap = document.getElementById('questions');
+    const form = document.getElementById('quiz');
+    const coupleEl = document.getElementById('couple');
+    const publicThanks = document.getElementById('publicThanks');
+
+    const adminApp = document.getElementById('adminApp');
+    const quizApp = document.getElementById('quizApp');
+    const loginForm = document.getElementById('loginForm');
+    const loginMsg = document.getElementById('loginMsg');
+    const passEl = document.getElementById('pass');
+    const adminGate = document.getElementById('adminGate');
+    const adminPanel = document.getElementById('adminPanel');
+    const tableBody = document.querySelector('#scores tbody');
+    const exportBtn = document.getElementById('export');
+    const resetBoardBtn = document.getElementById('resetBoard');
+    const logoutBtn = document.getElementById('logout');
+
+    // ===== Questions =====
+    const QUESTIONS = [
+      "Did you kiss your spouse today?",
+      "Did you hug your spouse today?",
+      "Did you tell your spouse you love them today?",
+      "In the past 30 days, have you given your spouse a special gift unrelated to an occasion (e.g., birthday, anniversary)?",
+      "Have you given your spouse a compliment today?",
+      "Did you eat dinner together last night?",
+      "Do you open the door for your wife?",
+      "Do you keep the gas tank full for your wife?",
+      "Do you pull the covers back for your spouse before bed?",
+      "Did you pray together today?",
+      "Do you have couples devotional time together?",
+      "Do you have date night at least monthly?",
+      "Do you attend church together at least 3 Sundays per month?",
+      "In the past month, have you taken time to check in on how your spouse is feeling—emotionally, mentally, or spiritually?",
+      "In the past week, have you encouraged your spouse in word or scripture?"
+    ];
+
+    // ===== Build quiz UI =====
+    QUESTIONS.forEach((q, i) => {
+      const id = `q${i+1}`;
+      const row = document.createElement('div'); row.className = 'q';
+      const text = document.createElement('div'); text.innerHTML = `<div><strong>${i+1}. ${q}</strong></div>`;
+      const choices = document.createElement('div'); choices.className = 'yn';
+      const yesId = id + '-yes', noId = id + '-no';
+      const yesWrap = document.createElement('label'); const yesInput = document.createElement('input'); yesInput.type='radio'; yesInput.name=id; yesInput.value='1'; yesInput.id=yesId; yesWrap.appendChild(yesInput); const yesSpan=document.createElement('span'); yesSpan.textContent='Yes'; yesWrap.appendChild(yesSpan);
+      const noWrap = document.createElement('label'); const noInput = document.createElement('input'); noInput.type='radio'; noInput.name=id; noInput.value='0'; noInput.id=noId; noWrap.appendChild(noInput); const noSpan=document.createElement('span'); noSpan.textContent='No'; noWrap.appendChild(noSpan);
+      choices.appendChild(yesWrap); choices.appendChild(noWrap); row.appendChild(text); row.appendChild(choices); qWrap.appendChild(row);
+    });
+
+    // ===== Helpers =====
+    function tally(){
+      const name = coupleEl.value.trim();
+      if(!name){ coupleEl.focus(); alert("Please enter the couple's name."); return null; }
+      let answered = 0, score = 0;
+      QUESTIONS.forEach((_, i) => {
+        const id = `q${i+1}`;
+        const sel = document.querySelector(`input[name="${id}"]:checked`);
+        if(sel){ answered++; score += Number(sel.value); }
+      });
+      if(answered !== QUESTIONS.length){ alert('Please answer all questions before tallying.'); return null; }
+      return { name, score, total: QUESTIONS.length };
+    }
+    function percent(n,d){ return Math.round((n/d)*100); }
+    function escapeHtml(s){ return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c])); }
+
+    // ===== Quiz submit (public) =====
+    form.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const res = tally(); if(!res) return;
+      const pct = percent(res.score, res.total);
+      // Save row silently
+      addRow(res.name, `${res.score}/${res.total}`, `${pct}%`);
+      // Show thank-you instead of score
+      publicThanks.hidden = false; publicThanks.scrollIntoView({behavior:'smooth', block:'center'});
+      // reset for next couple
+      form.reset(); coupleEl.value = '';
+    });
+
+    document.getElementById('clear').addEventListener('click', ()=>{ form.reset(); publicThanks.hidden = true; });
+
+    // ===== Scoreboard storage =====
+    function preserveBoard(){
+      const rows = [...tableBody.querySelectorAll('tr')].map(tr=>{
+        const tds = tr.querySelectorAll('td');
+        return {name: tds[0].innerText, score: tds[1].innerText, pct: tds[2].innerText, time: tds[3].innerText};
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+    }
+
+    function restoreBoard(){
+      try{
+        const rows = JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
+        rows.forEach(r=>{ createRow(r.name, r.score, r.pct, r.time); });
+      }catch(e){}
+    }
+
+    function createRow(name, score, pct, time){
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHtml(name)}</td><td>${score}</td><td>${pct}</td><td>${time}</td><td><button type="button" class="ghost tiny delete">Remove</button></td>`;
+      tr.querySelector('.delete').addEventListener('click', ()=>{ tr.remove(); preserveBoard(); });
+      tableBody.appendChild(tr);
+    }
+
+    function addRow(name, score, pct){
+      const now = new Date(); const time = now.toLocaleString();
+      createRow(name, score, pct, time);
+      preserveBoard();
+    }
+
+    exportBtn.addEventListener('click', () => {
+      const rows = [["Couple","Score","Percent","Time"]];
+      tableBody.querySelectorAll('tr').forEach(tr=>{
+        const tds = tr.querySelectorAll('td');
+        rows.push([tds[0].innerText, tds[1].innerText, tds[2].innerText, tds[3].innerText]);
+      });
+      const csv = rows.map(r=>r.map(x=>`"${x.replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'heart_harmony_scores.csv'; document.body.appendChild(a); a.click(); a.remove();
+    });
+
+    resetBoardBtn.addEventListener('click', () => {
+      if(confirm('Clear all saved scores?')){ tableBody.innerHTML=''; preserveBoard(); }
+    });
+
+    // ===== Admin auth & routing =====
+    function show(el){ el.classList.remove('hidden'); }
+    function hide(el){ el.classList.add('hidden'); }
+
+    function route(){
+      if(location.hash === '#admin'){
+        hide(quizApp); show(adminApp);
+        const unlocked = sessionStorage.getItem('hh_admin') === '1';
+        if(unlocked){ hide(adminGate); show(adminPanel); }
+        else { show(adminGate); hide(adminPanel); passEl.focus(); }
+      } else {
+        show(quizApp); hide(adminApp);
+      }
+    }
+
+    window.addEventListener('hashchange', route);
+
+    loginForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const code = passEl.value.trim();
+      if(code === ADMIN_CODE){
+        sessionStorage.setItem('hh_admin','1');
+        loginMsg.textContent = '';
+        passEl.value='';
+        hide(adminGate); show(adminPanel);
+      } else {
+        loginMsg.textContent = 'Incorrect passcode.';
+      }
+    });
+
+    logoutBtn.addEventListener('click', ()=>{
+      sessionStorage.removeItem('hh_admin');
+      show(adminGate); hide(adminPanel);
+    });
+
+    restoreBoard();
+    route();
+  </script>
+</body>
+</html>
